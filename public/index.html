@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>城脉 CityPulse · 选城市 · 招聘 · 住宿 · 吃喝玩乐</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <span class="brand-dot"></span>
+        <span class="brand-title">城脉 CityPulse</span>
+        <span class="brand-sub">Markdown 数据库 · Git 版本库</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btnSwitchCity" style="display:none;">切换城市</button>
+        <button class="btn btn-ghost" id="btnGitLog">Git 记录</button>
+        <button class="btn btn-outline" id="btnIngest">+ 投喂 Markdown</button>
+        <button class="btn btn-primary" id="btnPublish">+ 发布信息</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="container"></main>
+
+  <!-- Publish C2C Modal -->
+  <div class="modal-backdrop" id="publishModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="publishModalTitle">发布本地信息（写入 Markdown + Git Commit）</h3>
+        <button class="icon-btn" data-close="publishModal">&times;</button>
+      </div>
+      <form id="publishForm" class="modal-body">
+        <div class="form-row two-col">
+          <label>
+            城市
+            <select name="cityId" id="pubCity"></select>
+          </label>
+          <label>
+            片区
+            <select name="zoneId" id="pubZone"></select>
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label>
+            频道
+            <select name="kind" id="pubKind">
+              <option value="jobs">招聘（C2C 内推 / 直招）</option>
+              <option value="housing">住宿（直租 / 合租）</option>
+              <option value="life">吃喝玩乐（本地真实分享）</option>
+            </select>
+          </label>
+          <label>
+            关联点位/厂名（可选）
+            <input type="text" name="poi_ref" id="pubPoiRef" placeholder="如：东莞莫仕连接器有限公司(三厂)" />
+          </label>
+        </div>
+        <label>
+          标题
+          <input type="text" name="title" required placeholder="一句话说清核心信息（薪资/租金/避坑点）" />
+        </label>
+
+        <div id="pubDynamicFields" class="form-row two-col"></div>
+
+        <div class="form-row two-col">
+          <label>
+            标签（逗号分隔）
+            <input type="text" name="tags" placeholder="如：五险一金, 老乡内推, 步行5分钟" />
+          </label>
+          <label>
+            发布者称呼
+            <input type="text" name="author" placeholder="如：阿强（在职2年）" />
+          </label>
+        </div>
+
+        <label>
+          正文（支持 Markdown，写真实情况）
+          <textarea name="body" rows="4" required placeholder="写清排班、真实到手、水电费或踩坑提醒..."></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="publishModal">取消</button>
+          <button type="submit" class="btn btn-primary">保存为 .md 并提交 Git</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Markdown Ingest Modal -->
+  <div class="modal-backdrop" id="ingestModal" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>投喂原始 Markdown（日产100篇入库引擎）</h3>
+        <button class="icon-btn" data-close="ingestModal">&times;</button>
+      </div>
+      <form id="ingestForm" class="modal-body">
+        <div class="form-row three-col">
+          <label>
+            目标城市
+            <select name="cityId" id="ingestCity"></select>
+          </label>
+          <label>
+            片区 ID（英文/拼音）
+            <input type="text" name="zoneId" required placeholder="如：changan-wusha" />
+          </label>
+          <label>
+            片区显示名
+            <input type="text" name="zoneName" required placeholder="如：长安·乌沙工业区3公里" />
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label>
+            行政区/镇街
+            <input type="text" name="district" placeholder="如：长安镇 / 呈贡区" />
+          </label>
+          <label>
+            3公里中心点
+            <input type="text" name="center" placeholder="如：乌沙公园" />
+          </label>
+        </div>
+        <label>
+          直接粘贴非结构化 Markdown（支持 `|` 表格、`｜` 列表、`、` 公交/停车场清单）
+          <textarea name="rawMarkdown" id="ingestRaw" rows="8" required placeholder="粘贴你生成的 3 公里点位 Markdown..."></textarea>
+        </label>
+        <div id="ingestPreview" class="preview-box" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btnPreviewIngest">实时解析预览</button>
+          <button type="submit" class="btn btn-primary">写入文件系统并 Git Commit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Git History Modal -->
+  <div class="modal-backdrop" id="gitModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Git 版本历史（社区共建审计日志）</h3>
+        <button class="icon-btn" data-close="gitModal">&times;</button>
+      </div>
+      <div id="gitLogBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

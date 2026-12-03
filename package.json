@@ -1,0 +1,13 @@
+{
+  "name": "citypulse",
+  "version": "0.1.0",
+  "description": "Markdown-as-Database, Git-as-Version-Control local city life & C2C job/housing platform for 700 Chinese cities",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "verify": "node src/verify.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
