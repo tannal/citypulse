@@ -66,18 +66,27 @@ async function run() {
     assert.strictEqual(gitRes.status, 200);
     assert(gitRes.json.commits.length >= 1, 'Git history should have at least 1 commit');
 
+    // 3. Verify server is strictly read-only (non-GET returns 405)
+    const writeBlocked = await requestJson(port, '/api/cities/dongguan/jobs', 'POST', {
+      title: 'test',
+    });
+    assert.strictEqual(writeBlocked.status, 405, 'Server must reject writes with 405');
+
     console.log('VERIFICATION PASSED');
     console.log(
       JSON.stringify(
         {
+          mode: citiesRes.json.mode,
           pilot_cities: citiesRes.json.cities.map((c) => `${c.name}(${c.stats.pois} POIs)`),
           juzhou_stats: dg.zones[0].stats,
           sample_poi: {
             name: molex3.name,
             distance: molex3.distance_text,
+            ebike_mins: molex3.ebike_mins,
             highlights: molex3.highlights,
             linkedJobs: molex3.linkedJobs,
           },
+          public_write_status: writeBlocked.status,
           git_commits: gitRes.json.commits.length,
         },
         null,
