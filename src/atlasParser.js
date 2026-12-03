@@ -202,6 +202,37 @@ function parseAtlasMarkdown(rawContent) {
 
     const { group, subCategory } = classifySection(currentMajor, currentSub);
 
+    // Case 0: Full-width colon item (with optional pipe segments): 名称：地址，距离|评分|人均|特色
+    if (line.includes('：') && !line.includes('｜')) {
+      const colonIdx = line.indexOf('：');
+      const name = line.slice(0, colonIdx).trim();
+      const rest = line.slice(colonIdx + 1).trim();
+      if (name && name.length <= 42 && !/^(?:城市|说明|租房价格说明|这一圈的特点|片区特点|核心小车主干道)/.test(name)) {
+        const desc = rest.replace(/\s*\|\s*/g, ' · ');
+        const signals = extractSignals(rest);
+        let finalGroup = group;
+        let finalSub = subCategory;
+        if (/便利店|7-ELEVEn|门市部/.test(name)) { finalGroup = 'food_shop'; finalSub = '便利店'; }
+        else if (/公园|广场|游园|梨园/.test(name) && group !== 'factory') { finalGroup = 'amenity'; finalSub = '公园/广场'; }
+        else if (/医院|卫生服务/.test(name)) { finalGroup = 'amenity'; finalSub = '医疗'; }
+        else if (/充电站|加油站/.test(name)) { finalGroup = 'amenity'; finalSub = '加油/充电'; }
+        else if (/地铁站|公交站/.test(name)) { finalGroup = 'amenity'; finalSub = '地铁/公交'; }
+        else if (/幼儿园|培训学校|学校/.test(name)) { finalGroup = 'amenity'; finalSub = '学校'; }
+        pois.push({
+          id: `poi-${pois.length + 1}`,
+          name,
+          group: finalGroup,
+          majorSection: currentMajor || currentSub,
+          subSection: currentSub || finalSub,
+          subCategory: finalSub,
+          description: desc,
+          raw: line,
+          ...signals,
+        });
+        continue;
+      }
+    }
+
     // Case 1: Half-width pipe table row (3, 4, 5, or 6 columns)
     if (line.includes('|')) {
       const parts = line.split('|').map((p) => p.trim());
