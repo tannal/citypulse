@@ -4,7 +4,7 @@ name: 深圳
 province: 广东
 tier: 试点对照 / 关外产业带
 code: "0755"
-status: pilot
+status: active
 tagline: 关外工业镇街与高密度城中村打工人生态
 archetype: 高密度产城融合型
 priority_zones:

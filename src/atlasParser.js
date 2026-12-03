@@ -23,6 +23,7 @@ const SUBSECTION_KEYWORDS = [
   '学校',
   '医疗',
   '医院/卫生站',
+  '医院/社康',
   '公园与广场',
   '公交站',
   '地铁站与核心公交',
@@ -184,7 +185,7 @@ function parseAtlasMarkdown(rawContent) {
     }
 
     // Table header skip
-    if (/^(?:地点|店名|名称|片区\/小区名)\s*\|/.test(line) || /^---/.test(line)) {
+    if (/^(?:地点|店名|名称|片区[^|]*)\s*\|/.test(line) || /^---/.test(line)) {
       continue;
     }
 
