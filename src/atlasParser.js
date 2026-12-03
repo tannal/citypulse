@@ -13,31 +13,48 @@ const SUBSECTION_KEYWORDS = [
   '公园周边',
   '1.5公里外',
   '1公里外',
+  '1.5公里步行圈',
+  '1.5-5公里电驴圈',
+  '3公里内近圈',
+  '3-10公里电驴圈',
+  '5-10公里值得专门去的',
+  '24小时/高热度便利店',
   '便利店',
   '学校',
   '医疗',
+  '医院/卫生站',
   '公园与广场',
   '公交站',
+  '地铁站与核心公交',
   '加油站',
+  '充电站',
   '停车场',
   '餐饮',
   '商超',
   '菜市场',
   '医院',
   '地铁站',
+  '万溪冲',
+  '大学城·雨花',
+  '昆明南站',
+  '石龙路',
+  '斗南',
+  '工厂与园区',
+  '春融街',
 ];
 
 function classifySection(title, subTitle) {
   const combined = `${title} ${subTitle}`;
-  if (/写字楼|电商园|产业园/.test(subTitle)) return { group: 'factory', subCategory: '写字楼/园区' };
-  if (/工厂|企业/.test(title)) return { group: 'factory', subCategory: '工厂/企业' };
+  if (/租房集中区|住宿最集中|高铁站片/.test(combined)) return { group: 'housing', subCategory: /高铁站片/.test(subTitle) ? '酒店/短租' : '租房集中区' };
+  if (/写字楼|电商园|产业园|数字经济|云上小镇|春融街/.test(subTitle)) return { group: 'factory', subCategory: '写字楼/园区' };
+  if (/工厂|企业|园区/.test(title) || /工厂与园区/.test(subTitle)) return { group: 'factory', subCategory: '工厂/企业' };
   if (/便利店/.test(subTitle)) return { group: 'food_shop', subCategory: '便利店' };
-  if (/店铺|餐饮|1\.5公里|500米/.test(combined)) return { group: 'food_shop', subCategory: '餐饮/店铺' };
+  if (/店铺|餐饮|商圈|1\.5公里|500米|电驴圈|值得专门去|斗南/.test(combined)) return { group: 'food_shop', subCategory: '餐饮/商圈' };
   if (/学校/.test(subTitle)) return { group: 'amenity', subCategory: '学校' };
-  if (/医疗|医院/.test(subTitle)) return { group: 'amenity', subCategory: '医疗' };
+  if (/医疗|医院|卫生站/.test(subTitle)) return { group: 'amenity', subCategory: '医疗' };
   if (/公园|广场/.test(subTitle)) return { group: 'amenity', subCategory: '公园/广场' };
-  if (/公交|地铁/.test(subTitle)) return { group: 'amenity', subCategory: '公交/交通' };
-  if (/加油站/.test(subTitle)) return { group: 'amenity', subCategory: '加油站' };
+  if (/公交|地铁/.test(subTitle)) return { group: 'amenity', subCategory: '地铁/公交' };
+  if (/加油站|充电站/.test(subTitle)) return { group: 'amenity', subCategory: '加油/充电' };
   if (/停车场/.test(subTitle)) return { group: 'amenity', subCategory: '停车场' };
   return { group: 'amenity', subCategory: subTitle || title || '其他配套' };
 }
@@ -47,13 +64,12 @@ function extractSignals(text) {
   let distance_text = null;
   let distance_m = null;
 
-  const kmMatch = s.match(/(?:距[^0-9]*?)?(\d+(?:\.\d+)?)\s*公里/);
+  const kmMatch = s.match(/(?:距[^0-9]*?)?(\d+(?:\.\d+)?)\s*(?:公里|km|KM)/);
   const mMatch = s.match(/(?:距[^0-9]*?)?(\d+)\s*米/);
   if (kmMatch) {
     distance_text = `${kmMatch[1]}公里`;
     distance_m = Math.round(parseFloat(kmMatch[1]) * 1000);
   } else if (mMatch) {
-    // Avoid matching "西80米" / "北340米" / "东40米" if there is a standalone distance later
     const allM = [...s.matchAll(/([东南西北])?(\d+)\s*米/g)];
     const preferred = allM.find((m) => !m[1]) || allM[allM.length - 1];
     if (preferred) {
@@ -62,16 +78,20 @@ function extractSignals(text) {
     }
   }
 
-  const phoneMatch = s.match(/(0\d{2,3}-\d{7,11}|1[3-9]\d{9})/);
+  const phoneMatch = s.match(/(0\d{2,3}-\d{7,11}|1[3-9]\d{9}|400\d{7})/);
   const phone = phoneMatch ? phoneMatch[1] : null;
 
   const ratingMatch = s.match(/评分\s*(\d+(?:\.\d+)?)/);
   const rating = ratingMatch ? parseFloat(ratingMatch[1]) : null;
 
-  const priceMatch = s.match(/人均\s*(\d+(?:\.\d+)?)\s*元/);
-  const price_per_person = priceMatch ? `人均${priceMatch[1]}元` : null;
+  const priceMatch = s.match(/人均\s*(\d+(?:\.\d+)?)\s*元|(\d+)元起/);
+  const price_per_person = priceMatch
+    ? priceMatch[1]
+      ? `人均${priceMatch[1]}元`
+      : `${priceMatch[2]}元起`
+    : null;
 
-  const hoursMatch = s.match(/(24小时(?:开放)?|全天开放|\d{2}:\d{2}-(?:次日)?\d{2}:\d{2})/);
+  const hoursMatch = s.match(/(24小时(?:开放)?|全天(?:开放)?|\d{2}:\d{2}\s*[-–]\s*(?:次日)?\d{2}:\d{2})/);
   const hours = hoursMatch ? hoursMatch[1] : null;
 
   const visitsMatch = s.match(/近30天([\d.]+万?)人到访/);
@@ -145,8 +165,8 @@ function parseAtlasMarkdown(rawContent) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    // Skip trailing helper question if present
-    if (/^需要我帮你算/.test(line)) continue;
+    // Skip metadata / notes lines
+    if (/^(?:需要我帮你算|城市：|说明：|租房价格说明：)/.test(line)) continue;
 
     // Area summary paragraph
     if (/^这一圈的特点/.test(line) || /^片区特点/.test(line)) {
@@ -163,41 +183,81 @@ function parseAtlasMarkdown(rawContent) {
       continue;
     }
 
-    // Intro line before first major section
-    if (!currentMajor) {
-      intro = intro ? `${intro}\n${line}` : line;
-      continue;
-    }
-
     // Table header skip
-    if (/^地点\s*\|/.test(line) || /^---/.test(line)) {
+    if (/^(?:地点|店名|名称|片区\/小区名)\s*\|/.test(line) || /^---/.test(line)) {
       continue;
     }
 
-    // Subsection heading
+    // Subsection heading (works even before 一、 for thematic pre-sections)
     if (isSubsectionHeading(line)) {
       currentSub = line;
       continue;
     }
 
+    // Intro line before any major or sub section
+    if (!currentMajor && !currentSub) {
+      intro = intro ? `${intro}\n${line}` : line;
+      continue;
+    }
+
     const { group, subCategory } = classifySection(currentMajor, currentSub);
 
-    // Case 1: Half-width pipe table row: 地点|距公园|说明
+    // Case 1: Half-width pipe table row (3, 4, 5, or 6 columns)
     if (line.includes('|')) {
       const parts = line.split('|').map((p) => p.trim());
       if (parts.length >= 2) {
         const name = parts[0];
-        const distCol = parts.length >= 3 ? parts[1] : '';
-        const descCol = parts.length >= 3 ? parts.slice(2).join(' · ') : parts[1];
-        const combinedText = `${distCol} ${descCol}`;
+        let descCol = '';
+        let combinedText = '';
+        let extraRating = null;
+        let extraPrice = null;
+        let extraHours = null;
+
+        if (parts.length === 6) {
+          // 店名|地址，距离|评分|人均|营业时间|特色
+          const [, addrDist, rat, per, hrs, feat] = parts;
+          if (/^\d+(\.\d+)?$/.test(rat)) extraRating = parseFloat(rat);
+          if (per && per !== '—' && per !== '-') extraPrice = per.includes('人均') ? per : `人均${per}`;
+          if (hrs && hrs !== '—' && hrs !== '-') extraHours = hrs;
+          descCol = [addrDist, feat].filter((x) => x && x !== '—' && x !== '-').join(' · ');
+          combinedText = `${addrDist} ${hrs} ${feat}`;
+        } else if (parts.length === 5) {
+          // 店名|地址，距离|评分|营业时间|说明
+          const [, addrDist, rat, hrs, note] = parts;
+          if (/^\d+(\.\d+)?$/.test(rat)) extraRating = parseFloat(rat);
+          if (hrs && hrs !== '—' && hrs !== '-') extraHours = hrs;
+          descCol = [addrDist, note].filter((x) => x && x !== '—' && x !== '-').join(' · ');
+          combinedText = `${addrDist} ${hrs} ${note}`;
+        } else if (parts.length === 4) {
+          // 片区/小区名|距中心|常见户型与参考月租区间|通勤特点
+          const [, distCol, rentCol, commuteCol] = parts;
+          descCol = [rentCol, commuteCol].filter((x) => x && x !== '—' && x !== '-').join(' · ');
+          combinedText = `${distCol} ${rentCol} ${commuteCol}`;
+        } else {
+          const distCol = parts.length >= 3 ? parts[1] : '';
+          descCol = parts.length >= 3 ? parts.slice(2).join(' · ') : parts[1];
+          combinedText = `${distCol} ${descCol}`;
+        }
+
         const signals = extractSignals(combinedText);
+        if (extraRating && !signals.rating) signals.rating = extraRating;
+        if (extraPrice && !signals.price_per_person) signals.price_per_person = extraPrice;
+        if (extraHours && !signals.hours) signals.hours = extraHours;
+
+        let finalGroup = group;
+        let finalSub = subCategory;
+        if (/公园|湿地/.test(name)) { finalGroup = 'amenity'; finalSub = '公园/广场'; }
+        else if (/医院|卫生服务/.test(name)) { finalGroup = 'amenity'; finalSub = '医疗'; }
+        else if (/充电站|加油站/.test(name)) { finalGroup = 'amenity'; finalSub = '加油/充电'; }
+        else if (/大学|学院/.test(name) && !/酒店|便利店|商业/.test(name)) { finalGroup = 'amenity'; finalSub = '学校'; }
+
         pois.push({
           id: `poi-${pois.length + 1}`,
           name,
-          group,
-          majorSection: currentMajor,
-          subSection: currentSub || subCategory,
-          subCategory,
+          group: finalGroup,
+          majorSection: currentMajor || currentSub,
+          subSection: currentSub || finalSub,
+          subCategory: finalSub,
           description: descCol,
           raw: line,
           ...signals,
@@ -258,11 +318,27 @@ function parseAtlasMarkdown(rawContent) {
     }
   }
 
+  // Deduplicate POIs by name, keeping the richer entry (prefers one with distance_m)
+  const dedupMap = new Map();
+  for (const poi of pois) {
+    const key = poi.name.trim();
+    const prev = dedupMap.get(key);
+    if (!prev) {
+      dedupMap.set(key, poi);
+    } else {
+      const prevScore = (prev.distance_m !== null ? 10 : 0) + (prev.description || '').length + (prev.rating ? 5 : 0);
+      const nextScore = (poi.distance_m !== null ? 10 : 0) + (poi.description || '').length + (poi.rating ? 5 : 0);
+      if (nextScore > prevScore) dedupMap.set(key, poi);
+    }
+  }
+  const uniquePois = [...dedupMap.values()];
+
   const stats = {
-    total: pois.length,
-    factory: pois.filter((p) => p.group === 'factory').length,
-    food_shop: pois.filter((p) => p.group === 'food_shop').length,
-    amenity: pois.filter((p) => p.group === 'amenity').length,
+    total: uniquePois.length,
+    factory: uniquePois.filter((p) => p.group === 'factory').length,
+    food_shop: uniquePois.filter((p) => p.group === 'food_shop').length,
+    housing_poi: uniquePois.filter((p) => p.group === 'housing').length,
+    amenity: uniquePois.filter((p) => p.group === 'amenity').length,
   };
 
   return {
@@ -270,7 +346,7 @@ function parseAtlasMarkdown(rawContent) {
     summary,
     sections: sectionsMeta,
     stats,
-    pois,
+    pois: uniquePois,
   };
 }
 

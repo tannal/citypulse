@@ -153,13 +153,17 @@ function renderJobs(city) {
 
 function renderHousing(city) {
   const list = filterByZoneAndSearch(city.housing, ['title', 'location', 'poi_ref', 'body', 'price']);
-  if (!list.length) {
-    return `<div class="card"><p>该片区直租房源正在核验整理中（严禁二房东与房产中介发帖）。</p></div>`;
-  }
-  return `<div class="card-list">${list
-    .map((h) => {
-      const unlocked = state.unlockedIds.has(h.id);
-      return `
+  const housingPois = filterByZoneAndSearch(
+    city.pois.filter((p) => p.group === 'housing'),
+    ['name', 'description', 'subCategory']
+  );
+
+  const postsHtml = list.length
+    ? `<h3 style="margin:0 0 10px;">精选房东直租 / 合租（${list.length} 条）</h3>
+       <div class="card-list" style="margin-bottom:22px;">${list
+         .map((h) => {
+           const unlocked = state.unlockedIds.has(h.id);
+           return `
       <article class="card">
         <div class="card-top">
           <h3 class="card-title">${esc(h.title)}</h3>
@@ -180,8 +184,19 @@ function renderHousing(city) {
           }
         </div>
       </article>`;
-    })
-    .join('')}</div>`;
+         })
+         .join('')}</div>`
+    : '';
+
+  const poiHtml = housingPois.length
+    ? `<h3 style="margin:0 0 10px;">租房集中区 & 短租酒店图谱（${housingPois.length} 个片区/点位）</h3>
+       <div class="poi-grid">${housingPois.map((p) => renderPoiCard(p)).join('')}</div>`
+    : '';
+
+  if (!postsHtml && !poiHtml) {
+    return `<div class="card"><p>该片区直租房源与租房集中区正在整理中。</p></div>`;
+  }
+  return postsHtml + poiHtml;
 }
 
 function renderPoiCard(p) {

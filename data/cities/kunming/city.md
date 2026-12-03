@@ -4,7 +4,7 @@ name: 昆明
 province: 云南
 tier: 二线 / 西南枢纽
 code: "0871"
-status: pilot
+status: active
 tagline: 商贸物流、高校集群与旅居生活圈
 archetype: 商贸文旅+高校型
 priority_zones:
