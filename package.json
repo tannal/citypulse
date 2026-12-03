@@ -5,6 +5,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
+    "build": "node src/buildStatic.js",
     "ingest": "node src/ingestBatch.js",
     "verify": "node src/verify.js"
   },

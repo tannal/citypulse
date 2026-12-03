@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
   const pathname = parsedUrl.pathname;
 
   try {
-    if (pathname === '/api/cities') {
+    if (pathname === '/api/cities' || pathname === '/api/cities.json') {
       return sendJson(res, 200, {
         mode: 'read_only',
         cities: store.listCities(),
@@ -59,15 +59,15 @@ const server = http.createServer((req, res) => {
       });
     }
 
-    const cityMatch = pathname.match(/^\/api\/cities\/([a-z0-9_-]+)$/);
+    const cityMatch = pathname.match(/^\/api\/cities\/([a-z0-9_-]+?)(?:\.json)?$/);
     if (cityMatch) {
       const city = store.loadCity(cityMatch[1]);
       if (!city) return sendJson(res, 404, { error: 'City not found' });
       return sendJson(res, 200, city);
     }
 
-    if (pathname === '/api/git/history') {
-      const limit = Number(parsedUrl.searchParams.get('limit') || 15);
+    if (pathname === '/api/git/history' || pathname === '/api/git-history.json') {
+      const limit = Number(parsedUrl.searchParams.get('limit') || 20);
       return sendJson(res, 200, { commits: store.getGitHistory(limit) });
     }
 

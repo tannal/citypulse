@@ -38,13 +38,13 @@ async function api(path, opts = {}) {
 }
 
 async function loadCities() {
-  const res = await api('/api/cities');
+  const res = await api('./api/cities.json');
   state.cities = res.cities;
   render();
 }
 
 async function openCity(cityId) {
-  const city = await api(`/api/cities/${cityId}`);
+  const city = await api(`./api/cities/${cityId}.json`);
   state.currentCity = city;
   state.selectedZoneId = 'all';
   state.activeTab = city.jobs.length > 0 ? 'jobs' : 'atlas';
@@ -419,7 +419,7 @@ document.getElementById('btnPolicy').addEventListener('click', () => {
 });
 
 document.getElementById('btnGitLog').addEventListener('click', async () => {
-  const res = await api('/api/git/history?limit=20');
+  const res = await api('./api/git-history.json');
   const body = document.getElementById('gitLogBody');
   body.innerHTML = res.commits.length
     ? res.commits
