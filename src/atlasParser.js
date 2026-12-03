@@ -96,9 +96,21 @@ function extractSignals(text) {
     if (sig) highlights.push(sig[0]);
   }
 
+  let commute_ring = null;
+  let ebike_mins = null;
+  if (distance_m !== null) {
+    // 城市电动车实际综合均速约 20km/h (≈ 333m/min)，最低按 1 分钟计
+    ebike_mins = Math.max(1, Math.round(distance_m / 333));
+    if (distance_m <= 1500) commute_ring = 'walk';
+    else if (distance_m <= 5000) commute_ring = 'ebike_near';
+    else commute_ring = 'ebike_10km';
+  }
+
   return {
     distance_text,
     distance_m,
+    commute_ring,
+    ebike_mins,
     phone,
     rating,
     price_per_person,

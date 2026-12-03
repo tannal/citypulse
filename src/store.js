@@ -123,7 +123,7 @@ function loadZone(cityId, zoneId) {
     district: meta.district || '',
     name: meta.name || zoneId,
     center: meta.center || '',
-    radius_km: meta.radius_km || 3,
+    radius_km: meta.radius_km || 10,
     updated_at: meta.updated_at || '',
     source: meta.source || 'platform_seed',
     filePath: path.relative(ROOT_DIR, atlasPath),
@@ -321,7 +321,7 @@ function createPost({ cityId, zoneId, kind, payload }) {
   };
 }
 
-function ingestZoneMarkdown({ cityId, zoneId, district, zoneName, center, rawMarkdown }) {
+function ingestZoneMarkdown({ cityId, zoneId, district, zoneName, center, radius_km, rawMarkdown }) {
   const cityDir = path.join(CITIES_DIR, cityId);
   if (!fs.existsSync(cityDir)) {
     throw new Error(`Unknown city: ${cityId}`);
@@ -346,7 +346,7 @@ function ingestZoneMarkdown({ cityId, zoneId, district, zoneName, center, rawMar
     district: String(district || '').trim(),
     name: String(zoneName || cleanZoneId).trim(),
     center: String(center || '').trim(),
-    radius_km: 3,
+    radius_km: Number(radius_km || 10),
     updated_at: today,
     source: 'markdown_ingest',
   };

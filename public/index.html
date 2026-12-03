@@ -110,19 +110,27 @@
             <input type="text" name="zoneName" required placeholder="如：长安·乌沙工业区3公里" />
           </label>
         </div>
-        <div class="form-row two-col">
+        <div class="form-row three-col">
           <label>
             行政区/镇街
             <input type="text" name="district" placeholder="如：长安镇 / 呈贡区" />
           </label>
           <label>
-            3公里中心点
+            中心点
             <input type="text" name="center" placeholder="如：乌沙公园" />
+          </label>
+          <label>
+            覆盖半径（公里）
+            <select name="radius_km">
+              <option value="10" selected>10公里（电动车全覆盖圈）</option>
+              <option value="5">5公里（镇街核心圈）</option>
+              <option value="3">3公里（步行/骑行近圈）</option>
+            </select>
           </label>
         </div>
         <label>
           直接粘贴非结构化 Markdown（支持 `|` 表格、`｜` 列表、`、` 公交/停车场清单）
-          <textarea name="rawMarkdown" id="ingestRaw" rows="8" required placeholder="粘贴你生成的 3 公里点位 Markdown..."></textarea>
+          <textarea name="rawMarkdown" id="ingestRaw" rows="8" required placeholder="粘贴你生成的 10 公里电动车生活圈点位 Markdown..."></textarea>
         </label>
         <div id="ingestPreview" class="preview-box" hidden></div>
         <div class="modal-footer">

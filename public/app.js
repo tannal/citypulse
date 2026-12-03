@@ -4,6 +4,7 @@ const state = {
   selectedZoneId: 'all',
   activeTab: 'jobs', // jobs | housing | life | atlas
   poiCategory: 'all',
+  commuteFilter: 'all', // all | walk | ebike_near | ebike_10km
   search: '',
   unlockedIds: new Set(),
 };
@@ -251,7 +252,10 @@ function renderPoiCard(p) {
     <div class="poi-card">
       <div class="card-top">
         <span class="poi-name">${esc(p.name)}</span>
-        ${p.distance_text ? `<span class="tag blue">${esc(p.distance_text)}</span>` : ''}
+        <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+          ${p.distance_text ? `<span class="tag blue">${esc(p.distance_text)}</span>` : ''}
+          ${p.ebike_mins ? `<span class="tag green">电驴约${p.ebike_mins}分</span>` : ''}
+        </div>
       </div>
       <div class="tags">
         <span class="tag">${esc(p.subCategory)}</span>
@@ -282,14 +286,27 @@ function renderAtlas(city) {
   if (state.poiCategory !== 'all') {
     list = list.filter((p) => p.subCategory === state.poiCategory);
   }
+  if (state.commuteFilter === 'walk') {
+    list = list.filter((p) => p.distance_m !== null && p.distance_m <= 1500);
+  } else if (state.commuteFilter === 'ebike_near') {
+    list = list.filter((p) => p.distance_m !== null && p.distance_m <= 5000);
+  } else if (state.commuteFilter === 'ebike_10km') {
+    list = list.filter((p) => p.distance_m !== null && p.distance_m <= 10000);
+  }
 
   return `
+    <div class="zone-strip">
+      <button class="pill ${state.commuteFilter === 'all' ? 'active' : ''}" data-commute="all">全部距离</button>
+      <button class="pill ${state.commuteFilter === 'walk' ? 'active' : ''}" data-commute="walk">步行圈 ≤1.5km</button>
+      <button class="pill ${state.commuteFilter === 'ebike_near' ? 'active' : ''}" data-commute="ebike_near">电驴15分内 ≤5km</button>
+      <button class="pill ${state.commuteFilter === 'ebike_10km' ? 'active' : ''}" data-commute="ebike_10km">电驴30分内 ≤10km</button>
+    </div>
     <div class="zone-strip">
       ${categories
         .map(
           (cat) => `
         <button class="pill ${state.poiCategory === cat ? 'active' : ''}" data-poicat="${esc(cat)}">
-          ${cat === 'all' ? `全部地址 (${city.pois.length})` : esc(cat)}
+          ${cat === 'all' ? `全部分类 (${city.pois.length})` : esc(cat)}
         </button>`
         )
         .join('')}
@@ -374,6 +391,13 @@ function renderCityWorkspace() {
   appEl.querySelectorAll('[data-poicat]').forEach((el) => {
     el.addEventListener('click', () => {
       state.poiCategory = el.dataset.poicat;
+      render();
+    });
+  });
+
+  appEl.querySelectorAll('[data-commute]').forEach((el) => {
+    el.addEventListener('click', () => {
+      state.commuteFilter = el.dataset.commute;
       render();
     });
   });
