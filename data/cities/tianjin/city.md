@@ -4,7 +4,7 @@ name: 天津
 province: 天津
 tier: 新一线 / 北方制造港口
 code: "022"
-status: pilot
+status: active
 tagline: 滨海经开区、汽车电子制造与京津通勤生活圈
 archetype: 北方重工+开发区型
 priority_zones:
